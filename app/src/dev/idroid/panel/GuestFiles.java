@@ -31,7 +31,7 @@ final class GuestFiles {
 
     static void install(Context c, File root, boolean enableCamera) {
         Device device = Device.current(c);
-        if (device == Device.MAC) {
+        if (device.mac()) {
             copy(c, "assets/audio-mac/iDroidAudio.driver/", new File(root, "Library/Audio/Plug-Ins/HAL/iDroidAudio.driver"));
             copy(c, "assets/daemons-mac/", new File(root, "usr/libexec"));
             daemonJobs(c, root);
@@ -108,7 +108,7 @@ final class GuestFiles {
         setTimeZoneLink(new File(root, "private/var/db/timezone/localtime"), target);
         // macOS seeds /etc/localtime as a separate link directly to US/Pacific.
         // The menu bar and date read that link even when the one above is current.
-        if (device == Device.MAC) setTimeZoneLink(new File(root, "private/etc/localtime"), target);
+        if (device.mac()) setTimeZoneLink(new File(root, "private/etc/localtime"), target);
     }
 
     private static void setTimeZoneLink(File link, String target) {

@@ -81,7 +81,7 @@ public final class SettingsActivity extends Activity {
     };
 
     private void refreshDesktopIfVisible() {
-        if (isFinishing() || isDestroyed() || Device.current(this) != Device.MAC) return;
+        if (isFinishing() || isDestroyed() || !Device.current(this).mac()) return;
         if (page == Page.MAIN) {
             if (desktopDetail != null) desktopDetail.setText(desktopSummary());
             return;
@@ -93,7 +93,7 @@ public final class SettingsActivity extends Activity {
     }
 
     private void refreshMacTouchIfVisible() {
-        if (isFinishing() || isDestroyed() || Device.current(this) != Device.MAC) return;
+        if (isFinishing() || isDestroyed() || !Device.current(this).mac()) return;
         if (page == Page.MAIN && macTouchDetail != null) {
             boolean trackpad = getSharedPreferences("panel", MODE_PRIVATE).getBoolean(PanelView.MAC_TRACKPAD, false);
             macTouchDetail.setText(trackpad ? R.string.settings_mac_trackpad : R.string.settings_mac_touchscreen);
@@ -103,7 +103,7 @@ public final class SettingsActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         diagnostics.resume();
-        if (Device.current(this) == Device.MAC) {
+        if (Device.current(this).mac()) {
             if (displayManager == null) displayManager = getSystemService(DisplayManager.class);
             if (displayManager != null) {
                 displayManager.registerDisplayListener(desktopDisplayListener, new Handler(Looper.getMainLooper()));
@@ -118,7 +118,7 @@ public final class SettingsActivity extends Activity {
         super.onResume();
         if (resumedOnce && page == Page.MAIN && Device.current(this) == Device.PHONE
                 && micEnabled != MicLink.enabled(this)) render();
-        if (resumedOnce && Device.current(this) == Device.MAC) {
+        if (resumedOnce && Device.current(this).mac()) {
             if (page == Page.MAIN) {
                 if (desktopDetail != null) desktopDetail.setText(desktopSummary());
                 refreshMacTouchIfVisible();
@@ -289,7 +289,7 @@ public final class SettingsActivity extends Activity {
             String detail = d.system + " " + d.version + (now ? " · " + getString(R.string.settings_device_current) : "");
             row(g, d.name, detail, v -> { if (!now) switchTo(d); });
         }
-        if (current == Device.MAC) {
+        if (current.mac()) {
             LinearLayout desktop = group(null);
             desktopDetail = row(desktop, getString(R.string.mac_desktop_title), desktopSummary(), v -> go(Page.MAC_DESKTOP));
         }
@@ -378,7 +378,7 @@ public final class SettingsActivity extends Activity {
         bar.leftMargin = bar.rightMargin = dp(16);
         bar.bottomMargin = dp(12);
         g.addView(brightness, bar);
-        if (current == Device.MAC) {
+        if (current.mac()) {
             android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
             String label = getString(R.string.settings_mac_touch);
             String[] modes = {getString(R.string.settings_mac_touchscreen), getString(R.string.settings_mac_trackpad)};

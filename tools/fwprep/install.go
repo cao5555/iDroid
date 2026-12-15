@@ -45,9 +45,14 @@ type firmwareSet struct {
 }
 
 const (
-	phoneDevice = "iPhone14,7"
-	macDevice   = "MacBookAir10,1"
+	phoneDevice  = "iPhone14,7"
+	macDevice    = "MacBookAir10,1"
+	macProDevice = "Mac17,11"
 )
+
+func isMacDevice(d string) bool {
+	return d == macDevice || d == macProDevice
+}
 
 // The firmwares install knows, by device. Device.java lists the same IPSW members.
 var firmwares = map[string]firmwareSet{
@@ -55,6 +60,8 @@ var firmwares = map[string]firmwareSet{
 	"Watch7,1":  {5578255034, "141-08453-168.dmg.aea", 5033164800, "", 0, "", 0, "DeviceTree.n207sap.im4p", 39613},
 	// MacBook Air (M1): macOS 27.2.1 (26B131).
 	macDevice: {25595954706, "141-12228-174.dmg.aea", 11274289152, "141-12293-176.dmg.aea", 2415919104, "141-12233-179.dmg", 54525952, "DeviceTree.j313ap.im4p", 43208},
+	// MacBook Pro 14" (M5 Max, K114cAP): macOS 27.3 Beta (26C5047e).
+	macProDevice: {27100231181, "141-95570-035.dmg.aea", 11274289152, "141-95579-035.dmg.aea", 2483027968, "141-95424-038.dmg", 54525952, "DeviceTree.k114cap.im4p", 106629},
 	// iPad mini (6th generation), Wi-Fi: iPadOS 27.2.1 (24B156), laid out as the phone's.
 	"iPad14,1": {11076975641, "141-10472-224.dmg.aea", 8053063680, "141-09336-234.dmg.aea", 2415919104, "", 0, "DeviceTree.j310ap.im4p", 40079},
 }
@@ -259,7 +266,7 @@ func install(args []string) error {
 			if err != nil {
 				return fmt.Errorf("App cryptex: %w", err)
 			}
-			if *device == macDevice {
+			if isMacDevice(*device) {
 				linkDir := filepath.Join(*root, "System/Cryptexes")
 				if err := os.MkdirAll(linkDir, 0o755); err != nil {
 					return err

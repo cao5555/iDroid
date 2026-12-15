@@ -821,6 +821,7 @@ const macLaunchdPruneVersion = "mac-5\n"
 // applyMacLaunchdPruning prunes System launchd jobs, removes legacy desktop backdrop
 // helper artifacts on upgrade, and writes the prune version stamp only once all writes succeed.
 func applyMacLaunchdPruning(root string) error {
+	_ = ensureMacCoreTypes0047(root)
 	oldMask := syscall.Umask(0)
 	defer syscall.Umask(oldMask)
 

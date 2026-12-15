@@ -668,6 +668,8 @@ var restoreForGPUByCache = map[string]bool{
 	"5d2c3c24243038ad87c8de1e45cab89c": true,
 }
 
+var activeIsMacCache bool
+
 // selectCodePatches chooses the patches for the cache in dir, for the calls that follow.
 func selectCodePatches(dir string) {
 	activePatches = nil // those for the iPhone's cache alone only once it is known to be that
@@ -676,6 +678,7 @@ func selectCodePatches(dir string) {
 			activePatches = append(activePatches, p)
 		}
 	}
+	activeIsMacCache = filepath.Base(dir) == "dyld"
 	replaced.Lock()
 	replaced.uuid, replaced.words = "", map[uint64]uint32{}
 	replaced.Unlock()
@@ -706,6 +709,10 @@ func selectCodePatches(dir string) {
 			replaced.words = map[uint64]uint32{}
 			replaced.Unlock()
 		}
+	} else if activeIsMacCache {
+		// macOS cache with a newer build UUID (e.g. 27.3 26C5047e): never apply iOS codePatches;
+		// applyCodePatches dynamically locates libsystem_malloc's xzone strict-abort check.
+		activePatches = nil
 	}
 }
 
@@ -973,7 +980,55 @@ func applyCodePatches(b []byte) (int, error) {
 		}
 	}
 	replaced.Unlock()
+	if activeIsMacCache && len(activePatches) == 0 {
+		done += patchMacXzoneDynamic(b)
+	}
 	return done, nil
+}
+
+// patchMacXzoneDynamic locates libsystem_malloc's xzone pointer-range strict-abort check
+// (24 GiB fixed mach_vm_map -> cmp w0, #3 (KERN_NO_SPACE) -> b.ne +0x10 -> adrp x8 ->
+// ldrb w8, [x8, #imm] -> tbz w8, #0) and replaces the ldrb with `mov w8, #0` (0x52800008),
+// preventing pid 1 (/sbin/launchd) SIGTRAP (status 0x5) on 39-bit Android hosts across macOS builds.
+func patchMacXzoneDynamic(b []byte) int {
+	needle := []byte{
+		0xc2, 0x00, 0xc0, 0xd2, // mov x2, #0x600000000
+		0x03, 0x00, 0x80, 0xd2, // mov x3, #0
+		0x04, 0x00, 0x80, 0x52, // mov w4, #0
+		0x05, 0x00, 0x80, 0x52, // mov w5, #0
+		0x06, 0x00, 0x80, 0xd2, // mov x6, #0
+		0x07, 0x00, 0x80, 0x52, // mov w7, #0
+	}
+	patched := 0
+	for off := 0; off+48 <= len(b); {
+		rel := bytes.Index(b[off:], needle)
+		if rel < 0 {
+			break
+		}
+		idx := off + rel
+		off = idx + 4
+		if idx%4 != 0 || idx+48 > len(b) {
+			continue
+		}
+		w6 := le.Uint32(b[idx+24:])
+		w7 := le.Uint32(b[idx+28:])
+		w8 := le.Uint32(b[idx+32:])
+		w9 := le.Uint32(b[idx+36:])
+		w10 := le.Uint32(b[idx+40:])
+		w11 := le.Uint32(b[idx+44:])
+		if (w6&0xfc000000) == 0x94000000 &&
+			w7 == 0x71000c1f &&
+			w8 == 0x54000081 &&
+			(w9&0x9f00001f) == 0x90000008 &&
+			((w10&0xffc003ff) == 0x39400108 || w10 == 0x52800008) &&
+			(w11&0xfff8001f) == 0x36000008 {
+			if w10 != 0x52800008 {
+				le.PutUint32(b[idx+40:], 0x52800008)
+			}
+			patched++
+		}
+	}
+	return patched
 }
 
 // Options are the host-dependent parts of the preparation.
@@ -1341,7 +1396,7 @@ func imageAddresses(main string, names []string) ([]uint64, error) {
 	return at, err
 }
 
-const macCachePatchVersion = "mac-3\n" // mac-1: libmalloc fallback; mac-2: .resolve/33, umask perms, 8-bit FB, LaunchAgents prune; mac-3: HW cursor (CAUseSWCursor=false)
+const macCachePatchVersion = "mac-5\n" // mac-5: v0.9 HW cursor (CAUseSWCursor=false) + 27.3 dynamic xzone + MenuBarQFA
 
 func refreshMacCachePatches(root string) error {
 	if !isMac(root) {

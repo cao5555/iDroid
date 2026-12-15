@@ -209,7 +209,7 @@ public final class MainActivity extends Activity {
         sentVolume = getSharedPreferences("volume", MODE_PRIVATE).getFloat("sent", -1);
         Device device = Device.current(this);
         watch = device == Device.WATCH;
-        mac = device == Device.MAC;
+        mac = device.mac();
         lastDensityDpi = getResources().getConfiguration().densityDpi;
         if (mac) {
             syncMacDisplay();

@@ -844,7 +844,7 @@ public final class SetupActivity extends Activity {
 
     private void firstBoot() {
         title.setText(words(getText(R.string.first_boot_title)));
-        boolean mac = Device.current(this) == Device.MAC;
+        boolean mac = Device.current(this).mac();
         text(body, getText(mac ? R.string.first_boot_body_mac : R.string.first_boot_body), 16, WHITE);
         boolean firmware = Kernel.hasFirmware(this);
         if (!firmware) text(body, getString(R.string.first_boot_no_firmware), 15, RED);

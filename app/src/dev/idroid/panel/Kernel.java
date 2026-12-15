@@ -89,7 +89,7 @@ final class Kernel {
         AndroidFolder.start(c, Device.current(c));
         if (panelAnswers(c)) {
             Device current = Device.current(c);
-            if (current == Device.MAC) activeMacPanelSpec = savedMacPanelSpec(c);
+            if (current.mac()) activeMacPanelSpec = savedMacPanelSpec(c);
             if (current == Device.PHONE && video == null)
                 video = VideoDecoderLink.reattach(home(c));
             return State.RUNNING;
@@ -164,7 +164,7 @@ final class Kernel {
                 cmd.add("--phone-display");
                 cmd.add(display.spec());
             }
-        } else if (device == Device.MAC) {
+        } else if (device.mac()) {
             int[] geom = Device.macPanelGeometry(c);
             macPanelSpec = MacDesktop.panelSpec(geom);
             cmd.add("--panel");
@@ -486,8 +486,9 @@ final class Kernel {
 
     /** Restarts macOS with freshly resolved panel geometry when desktop settings change. */
     static synchronized void restartMac(Context c) {
-        if (Device.current(c) != Device.MAC || !hasFirmware(c)) return;
-        switchTo(c, Device.MAC);
+        Device cur = Device.current(c);
+        if (!cur.mac() || !hasFirmware(c)) return;
+        switchTo(c, cur);
         boot(c);
     }
 
@@ -503,7 +504,7 @@ final class Kernel {
      * Performs socket I/O when process is null; call off the main thread.
      */
     static synchronized String probeRunningMacPanelSpec(Context c) {
-        if (Device.current(c) != Device.MAC) return null;
+        if (!Device.current(c).mac()) return null;
         Process p = process;
         if (p != null && p.isAlive()) {
             if (activeMacPanelSpec != null && !activeMacPanelSpec.isEmpty()) return activeMacPanelSpec;
@@ -514,7 +515,8 @@ final class Kernel {
     }
 
     private static File macPanelFile(Context c) {
-        return new File(Device.MAC.home(c), "mac-panel");
+        Device cur = Device.current(c);
+        return new File((cur.mac() ? cur : Device.MAC).home(c), "mac-panel");
     }
 
     private static String savedMacPanelSpec(Context c) {
@@ -664,7 +666,7 @@ final class Kernel {
     static String defaultSerial(Context c) {
         Device d = Device.current(c);
         if (d == Device.PAD) return DEFAULT_PAD_SERIAL;
-        if (d == Device.MAC) return DEFAULT_MAC_SERIAL;
+        if (d.mac()) return DEFAULT_MAC_SERIAL;
         return DEFAULT_SERIAL;
     }
 

@@ -60,7 +60,21 @@ enum Device {
             // The tree inflates to 43208 bytes and the App cryptex (141-12233-179.dmg) to 54525952 bytes.
             new long[] {43125L, 32865328L, 2415919104L, 11274289152L},
             new long[] {18_000_000_000L, 6_440_000_000L, 10_000_000L, 10_000_000L, 300_000_000L},
-            65_000_000_000L, 16f / 9f, 1920);
+            65_000_000_000L, 16f / 9f, 1920),
+    MAC_PRO("Mac17,11", "MacBook Pro (M5 Max)", "Mac", "macOS", "27.3", "26C5047e", "mac-pro",
+            "https://updates.cdn-apple.com/2026FallSeed/39fd8acf-0beb-48be-b6eb-4889c1fc3872/"
+                    + "UniversalMac_27.3_26C5047e_Restore.ipsw",
+            27100231181L,
+            new String[] {
+                    "Firmware/all_flash/DeviceTree.k114cap.im4p",
+                    "141-95424-038.dmg",
+                    "141-95579-035.dmg.aea",
+                    "141-95570-035.dmg.aea"
+            },
+            // The tree inflates to 106629 bytes and the App cryptex (141-95424-038.dmg) to 54525952 bytes.
+            new long[] {105016L, 33525271L, 2483027968L, 11274289152L},
+            new long[] {18_000_000_000L, 6_440_000_000L, 10_000_000L, 10_000_000L, 300_000_000L},
+            65_000_000_000L, 3024f / 1964f, 1920);
 
     /** The model, as fwprep's `-device` takes it, and what the guide calls the device and its system. */
     final String model, name, kind, system, version, build;
@@ -117,6 +131,11 @@ enum Device {
         return this == PHONE || this == PAD;
     }
 
+    /** Whether the device's system is macOS (MacBook Air or MacBook Pro). */
+    boolean mac() {
+        return this == MAC || this == MAC_PRO;
+    }
+
     /** The device tree's file name (the download keeps the base name). */
     String deviceTree() {
         return members[0].substring(members[0].lastIndexOf('/') + 1);
@@ -135,7 +154,7 @@ enum Device {
      * from the nearest to it to the furthest.
      */
     static Device[] listed() {
-        return new Device[] {PHONE, PAD, MAC, WATCH};
+        return new Device[] {PHONE, PAD, MAC, MAC_PRO, WATCH};
     }
 
     /** Whether this device's firmware is installed (Kernel.hasFirmware, for any device; makes no directory). */

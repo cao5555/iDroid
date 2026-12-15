@@ -45,13 +45,21 @@ func buildMacRegistry(dt *dtNode) *regNode {
 	if v, ok := dt.prop("model"); ok && cstr(v) != "" {
 		modelStr = cstr(v)
 	}
+	isM5Max := modelStr == macProDevice
 	compatBytes := []byte("J313AP\x00MacBookAir10,1\x00AppleARM\x00")
+	if isM5Max {
+		compatBytes = []byte("K114cAP\x00Mac17,11\x00AppleARM\x00")
+	}
 	if v, ok := dt.prop("compatible"); ok && len(v) > 0 {
 		compatBytes = v
 	}
 	platName := cstr(compatBytes)
 	if platName == "" {
-		platName = "J313AP"
+		if isM5Max {
+			platName = "K114cAP"
+		} else {
+			platName = "J313AP"
+		}
 	}
 
 	macFills := map[string][]byte{
@@ -69,9 +77,23 @@ func buildMacRegistry(dt *dtNode) *regNode {
 		"mac-address-ethernet0":   {0x02, 0xda, 0x7c, 0x00, 0x00, 0x03},
 		"local-mac-address":       {0x02, 0xda, 0x7c, 0x00, 0x00, 0x01},
 	}
+	housingColorByte := byte(2)
+	socName := "Apple M1"
+	if isM5Max {
+		macFills["model-number"] = []byte("MX2X3\x00")
+		macFills["regulatory-model-number"] = []byte("A3401\x00")
+		macFills["chip-id"] = u32(0x6050)
+		macFills["board-id"] = u32(0x04)
+		housingColorByte = 9
+		socName = "Apple M5 Max"
+	}
 
 	macAdded := map[string][]kv{
 		"sep": {{"sepfw-loaded", vData(u32(1))}},
+		"product": {
+			{"product-soc-name", vData(socName + "\x00")},
+			{"marketing-soc-name", vData(socName + "\x00")},
+		},
 		// Report an H10 SoC generation in IODeviceTree:/arm-io so MobileGestalt marks
 		// buffer-compression unsupported and QuartzCore composites into 8-bit BGRA instead of
 		// 2-plane 10-bit 'b3a8'.
@@ -79,8 +101,8 @@ func buildMacRegistry(dt *dtNode) *regNode {
 		"chosen": {
 			{"display-scale", vData(u32(2))},
 			// 16-byte housing-color structure populated by iBoot from syscfg on Apple Silicon
-			// Macs (version 1, enclosure color 2 = silver).
-			{"housing-color", vData([]byte{1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0})},
+			// Macs (version 1, enclosure color 2 = Space Gray on M1 Air, 9 = Space Black on M5 Max).
+			{"housing-color", vData([]byte{1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, housingColorByte, 0, 0, 0})},
 			// Empty SysCfg v2 header ('SCfg', size=24, maxSize=24, version=0x00020002, flags=0, count=0).
 			// Without it, libMobileGestalt falls back to IOServiceAddMatchingNotification for
 			// AppleDiagnosticDataAccessReadOnly and stalls every AppKit process launch for 5 seconds.
@@ -327,6 +349,14 @@ func buildMacRegistry(dt *dtNode) *regNode {
 	drop(tree, "baseband")
 	drop(tree, "dispext0")
 	drop(tree, "dart-dispext0")
+	drop(tree, "dispext1")
+	drop(tree, "dart-dispext1")
+	drop(tree, "dispext2")
+	drop(tree, "dart-dispext2")
+	drop(tree, "dispext3")
+	drop(tree, "dart-dispext3")
+	drop(tree, "exdisplaypipe")
+	drop(tree, "display-crossbar0")
 
 	if dispNode := find(tree, "disp0"); dispNode != nil {
 		dispNode.children = append(dispNode.children, &regNode{
@@ -657,6 +687,7 @@ var macCoreAgents = map[string]bool{
 	"com.apple.WindowManager.agent":                        true,
 	"com.apple.SystemUIServer":                             true,
 	"com.apple.SystemUIServer.agent":                       true,
+	"com.apple.MenuBarAgent":                               true,
 	"com.apple.controlcenter":                              true,
 	"com.apple.controlcenter.PreloginSystemBannerRenderer": true,
 	"com.apple.notificationcenterui":                       true,

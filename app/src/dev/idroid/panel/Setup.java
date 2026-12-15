@@ -60,7 +60,7 @@ final class Setup {
 
     /** True on the first launch of a newly installed macOS root until its login instructions are shown. */
     static boolean needsMacGuide(Context c) {
-        return Device.current(c) == Device.MAC && Kernel.hasFirmware(c) && !macGuideSeenFile(c).exists();
+        return Device.current(c).mac() && Kernel.hasFirmware(c) && !macGuideSeenFile(c).exists();
     }
 
     /**
@@ -77,7 +77,7 @@ final class Setup {
 
     static void markDone(Context c) {
         prefs(c).edit().putBoolean(DONE, true).apply();
-        if (Device.current(c) == Device.MAC) {
+        if (Device.current(c).mac()) {
             try {
                 macGuideSeenFile(c).createNewFile();
             } catch (IOException ignored) { }

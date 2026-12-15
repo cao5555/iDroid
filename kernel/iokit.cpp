@@ -877,8 +877,8 @@ void sync_display_timing() {
       set_prop(n.props, "IOFBTransform", make_num(w > h ? 0 : 3, 32));
       if (Value* da = find_mut(n.props, "DisplayAttributes")) {
         if (Value* pa = find_mut(*da, "ProductAttributes")) {
-          uint32_t w_cm = std::max(1u, static_cast<uint32_t>((uint64_t)w * 254 / (ppi * 100)));
-          uint32_t h_cm = std::max(1u, static_cast<uint32_t>((uint64_t)h * 254 / (ppi * 100)));
+          uint32_t w_cm = identity::mac() ? 30u : std::max(1u, static_cast<uint32_t>((uint64_t)w * 254 / (ppi * 100)));
+          uint32_t h_cm = identity::mac() ? 20u : std::max(1u, static_cast<uint32_t>((uint64_t)h * 254 / (ppi * 100)));
           set_prop(*pa, "MaxHorizontalImageSize", make_num(w_cm, 32));
           set_prop(*pa, "MaxVerticalImageSize", make_num(h_cm, 32));
         }
@@ -3634,6 +3634,10 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
           const uint32_t ppi = kPanelPpi ? kPanelPpi : 227;
           float area_in[2] = {static_cast<float>(kPanelHeight) / ppi,
                               static_cast<float>(kPanelWidth) / ppi};
+          if (identity::mac()) {
+            area_in[0] = 7.73f;
+            area_in[1] = 11.9f;
+          }
           memcpy(obytes.data(), area_in, 8);
         } else if (selector == 12 && !scalars.empty()) {  // RequestPowerChange(on)
           const bool on = scalars[0] != 0;

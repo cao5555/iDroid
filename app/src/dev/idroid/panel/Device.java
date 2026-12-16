@@ -46,6 +46,20 @@ enum Device {
             new long[] {40094L, 2415919104L, 8053063680L},
             new long[] {14_487_942_246L, 6_388_701_698L, 10_000_000L, 10_000_000L, 300_000_000L},
             50_000_000_000L, 1488f / 2266f, 1488),
+    /**
+     * iPad Pro 13-inch (M4, Wi-Fi, J720AP): iPadOS 27.3 (24C69).
+     * Dynamically adapts panel resolution to the host tablet's exact aspect ratio (e.g. 3:2 on
+     * Xiaomi Pad 7S Pro) with selectable @2x scaling presets.
+     */
+    PAD_PRO("iPad16,5", "iPad Pro 13\" (M4)", "iPad", "iPadOS", "27.3", "24C69", "pad-pro",
+            "https://updates.cdn-apple.com/2026FallFCS/11ea00fa-52bc-499e-b5b0-48c484653b29/"
+                    + "iPad_Pro_M4_27.3_24C69_Restore.ipsw",
+            12859910244L,
+            new String[] {"Firmware/all_flash/DeviceTree.j720ap.im4p", "141-81549-109.dmg.aea", "141-80835-100.dmg.aea"},
+            // The ZIP stores 59934 bytes for the tree. fwprep checks its 60048 bytes after inflation.
+            new long[] {59934L, 2483027968L, 8858370048L},
+            new long[] {15_500_000_000L, 6_500_000_000L, 10_000_000L, 10_000_000L, 300_000_000L},
+            52_000_000_000L, 2136f / 3200f, 1824),
     /** MacBook Air (M1, J313AP). Universal macOS 27.2.1 (26B131) IPSW with OS and App cryptexes. */
     MAC("MacBookAir10,1", "MacBook Air", "Mac", "macOS", "27.2.1", "26B131", "mac",
             "https://updates.cdn-apple.com/2026FallFCS/c202a724-db7e-4d56-917b-110aa0226507/"
@@ -123,12 +137,17 @@ enum Device {
         return n;
     }
 
+    /** Whether the device's system is iPadOS (iPad mini or iPad Pro). */
+    boolean pad() {
+        return this == PAD || this == PAD_PRO;
+    }
+
     /**
      * Whether the device's system is iOS, a phone's or an iPad's: with SpringBoard, the apps
      * of the App Store's kind, and room for iDroid's own daemons, which are built for it.
      */
     boolean ios() {
-        return this == PHONE || this == PAD;
+        return this == PHONE || pad();
     }
 
     /** Whether the device's system is macOS (MacBook Air or MacBook Pro). */
@@ -154,7 +173,69 @@ enum Device {
      * from the nearest to it to the furthest.
      */
     static Device[] listed() {
-        return new Device[] {PHONE, PAD, MAC, MAC_PRO, WATCH};
+        return new Device[] {PHONE, PAD, PAD_PRO, MAC, MAC_PRO, WATCH};
+    }
+
+    /** Selectable @2x full-screen scaling presets for iPad Pro matching the host tablet's aspect ratio. */
+    enum PadScale {
+        STANDARD(R.string.settings_pad_scale_standard, 1600, 232),
+        LARGE(R.string.settings_pad_scale_large, 1440, 208),
+        NATIVE(R.string.settings_pad_scale_native, 2064, 298);
+
+        private static final String PREF = "pad_display_scale";
+        final int label;
+        final int targetShort; // 0 = exact native physical pixels
+        final int targetPpi;
+
+        PadScale(int label, int targetShort, int targetPpi) {
+            this.label = label;
+            this.targetShort = targetShort;
+            this.targetPpi = targetPpi;
+        }
+
+        static PadScale current(Context c) {
+            String saved = c.getSharedPreferences("panel", Context.MODE_PRIVATE).getString(PREF, STANDARD.name());
+            try { return valueOf(saved); }
+            catch (IllegalArgumentException e) { return STANDARD; }
+        }
+
+        void save(Context c) {
+            c.getSharedPreferences("panel", Context.MODE_PRIVATE).edit().putString(PREF, name()).apply();
+        }
+    }
+
+    /**
+     * Portrait display geometry {w, h, ppi} for iPad Pro matching the host screen's exact
+     * aspect ratio (e.g. 3:2 on Xiaomi Pad 7S Pro -> 1824x2732 / 2136x3200 / 1600x2396).
+     */
+    static int[] padPanelGeometry(Context c, PadScale scale) {
+        android.hardware.display.DisplayManager dm = c.getSystemService(android.hardware.display.DisplayManager.class);
+        android.view.Display d = dm == null ? null : dm.getDisplay(android.view.Display.DEFAULT_DISPLAY);
+        android.view.Display.Mode mode = d == null ? null : d.getMode();
+        int rawW = mode == null ? 0 : mode.getPhysicalWidth();
+        int rawH = mode == null ? 0 : mode.getPhysicalHeight();
+        if (rawW <= 0 || rawH <= 0) {
+            android.util.DisplayMetrics m = c.getResources().getDisplayMetrics();
+            rawW = m.widthPixels;
+            rawH = m.heightPixels;
+        }
+        int hostShort = Math.min(rawW, rawH);
+        int hostLong = Math.max(rawW, rawH);
+        if (hostShort < 720 || hostLong < 960) {
+            hostShort = 2136;
+            hostLong = 3200;
+        }
+        int w = (scale.targetShort <= 0 || scale.targetShort >= hostShort)
+                ? hostShort : scale.targetShort;
+        w = (w + 2) & ~3;
+        int h = Math.round(w * ((float) hostLong / (float) hostShort));
+        h = (h + 2) & ~3;
+        int ppi = scale.targetPpi;
+        return new int[] {w, h, ppi};
+    }
+
+    static int[] padPanelGeometry(Context c) {
+        return padPanelGeometry(c, PadScale.current(c));
     }
 
     /** Whether this device's firmware is installed (Kernel.hasFirmware, for any device; makes no directory). */

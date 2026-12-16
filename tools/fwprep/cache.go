@@ -657,9 +657,40 @@ var macCodePatches = []codePatch{
 
 // The patches of the caches that have their own, by the UUID in the main file's header;
 // every other cache gets codePatches, which fail on a cache they were not made for.
+// iPad Pro 13-inch (M4, iPad16,5) iPadOS 27.3 (24C69): QuartzCore's
+// -[CASecureIndicatorLayer _copyRenderLayer:layerFlags:commitFlags:] checks a hardware
+// Exclave SIL flag and throws CASecureIndicatorLayerInvalidName ("Invalid indicator name Camera")
+// when no hardware SIL is present. Take the built-in non-SIL fallback (mov w0, #-1) instead.
+var padPro273CodePatches = []codePatch{
+	{
+		addr:   0x18449671c,
+		expect: []uint32{0x54000221}, // b.ne +0x44 (0x184496760)
+		words:  []uint32{0x14000011}, // b    +0x44 (0x184496760)
+	},
+	// QuartzCore's init of its deep-framebuffer flag (byte at 0x1edf625b0): it takes
+	// HasExtendedColorDisplay and then CAEnableDeepFramebuffer, but backboardd on this
+	// firmware still asks for RGB10A8_2P_XR10 ('b3a8') with the preference false. Store 0
+	// (strb wzr, [x19, #0x5b0]) and skip the HasExtendedColorDisplay test and the preference
+	// read (cbz w0 -> b 0x18444515c), so every pool, and the display's, is 8-bit BGRA.
+	{
+		addr:   0x184445120,
+		expect: []uint32{0x3916c260, 0x340001c0},
+		words:  []uint32{0x3916c27f, 0x1400000e},
+	},
+	// The other deep-framebuffer test, which the display's own surfaces ask (no preference
+	// behind it): a byte of QuartzCore's state with another's cleared. Answer no (mov w0, #0;
+	// ret), so the swap chain is BGRA as well.
+	{
+		addr:   0x184388964,
+		expect: []uint32{0xd034dea8, 0xf940b508},
+		words:  []uint32{0x52800000, 0xd65f03c0},
+	},
+}
+
 var patchesByCache = map[string][]codePatch{
 	"5d2c3c24243038ad87c8de1e45cab89c": watchCodePatches,
 	"c208f2eb29b03d9eba5645fd90e37b16": macCodePatches,
+	"04567f434b333ec5a7bad36f82f33729": padPro273CodePatches,
 }
 
 // Caches whose own patches are CPU-only GPU disables that ikernel restores when a GPU is
@@ -709,9 +740,10 @@ func selectCodePatches(dir string) {
 			replaced.words = map[uint64]uint32{}
 			replaced.Unlock()
 		}
-	} else if activeIsMacCache {
-		// macOS cache with a newer build UUID (e.g. 27.3 26C5047e): never apply iOS codePatches;
-		// applyCodePatches dynamically locates libsystem_malloc's xzone strict-abort check.
+	} else if activeIsMacCache || (id != phoneCacheUUID && id != padCacheUUID) {
+		// Newer macOS or iOS/iPadOS cache UUID (e.g. macOS 27.3 26C5047e or iPadOS 27.3 24C69):
+		// never apply hardcoded 24B156 codePatches; applyCodePatches dynamically locates
+		// libsystem_malloc's xzone strict-abort check.
 		activePatches = nil
 	}
 }
@@ -980,7 +1012,7 @@ func applyCodePatches(b []byte) (int, error) {
 		}
 	}
 	replaced.Unlock()
-	if activeIsMacCache && len(activePatches) == 0 {
+	if len(activePatches) == 0 {
 		done += patchMacXzoneDynamic(b)
 	}
 	return done, nil

@@ -256,6 +256,10 @@
     <string name="settings_refresh_30">30 Hz (low-end devices)</string>
     <string name="settings_refresh_30_detail">30 Hz: the least work for a slow processor</string>
     <string name="settings_gpu_driver">GPU Driver</string>
+    <string name="settings_pad_scale">iPadOS Display Scale</string>
+    <string name="settings_pad_scale_standard">Standard (1:1 iPad Pro)</string>
+    <string name="settings_pad_scale_native">Native Crisp (More Space)</string>
+    <string name="settings_pad_scale_large">Larger Text</string>
     <string name="settings_gpu_driver_auto">Auto</string>
     <string name="settings_gpu_driver_turnip">Turnip</string>
     <string name="settings_gpu_driver_system">System</string>

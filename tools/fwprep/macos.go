@@ -673,6 +673,19 @@ var macDisabledDaemons = map[string]bool{
 	"com.apple.coreduetd":                        true,
 	"com.apple.biomed":                           true,
 	"com.apple.ospredictiond":                    true,
+	"com.apple.audioanalyticsd":                  true,
+	"com.apple.accessibility.heard":              true,
+	"com.apple.inputanalyticsd":                  true,
+	"com.apple.contextstored":                    true,
+	"com.apple.duetexpertd":                      true,
+	"com.apple.findmy.findmybeaconingd":          true,
+	"com.apple.findmymac":                        true,
+	"com.apple.icloud.findmydeviced":             true,
+	"com.apple.intelligentroutingd":              true,
+	"com.apple.macos.studentd":                   true,
+	"com.apple.milod":                            true,
+	"com.apple.nearbyd":                          true,
+	"com.apple.triald.system":                    true,
 }
 
 // Core user-session LaunchAgents that keep RunAtLoad/KeepAlive verbatim for LoginWindow
@@ -788,6 +801,20 @@ var macDisabledAgents = map[string]bool{
 	"com.apple.StatusKitAgent":                               true,
 	"com.apple.PowerUIAgent":                                 true,
 	"com.apple.replayd":                                      true,
+	"com.apple.AccessibilityVisualsAgent":                    true,
+	"com.apple.accessibility.heard":                          true,
+	"com.apple.assistantd":                                   true,
+	"com.apple.cmfsyncagent":                                 true,
+	"com.apple.communicationtrustd":                          true,
+	"com.apple.duetexpertd":                                  true,
+	"com.apple.generativeexperiencesd":                       true,
+	"com.apple.geodMachServiceBridge":                        true,
+	"com.apple.intelligencetasksd":                           true,
+	"com.apple.liveactivitiesd":                              true,
+	"com.apple.mdmclient.agent":                              true,
+	"com.apple.SetStoreUpdateService":                        true,
+	"com.apple.translationd":                                 true,
+	"com.apple.triald":                                       true,
 	"com.apple.syncdefaultsd":                                true,
 	"com.apple.sociallayerd":                                 true,
 	"com.apple.SecureBackupDaemon":                           true,
@@ -816,7 +843,7 @@ func macJobProgram(job map[string]any) string {
 	return ""
 }
 
-const macLaunchdPruneVersion = "mac-5\n"
+const macLaunchdPruneVersion = "mac-8\n"
 
 // applyMacLaunchdPruning prunes System launchd jobs, removes legacy desktop backdrop
 // helper artifacts on upgrade, and writes the prune version stamp only once all writes succeed.

@@ -157,6 +157,9 @@ final class Gpu {
                 if (device.mac()) {
                     int[] geom = Device.macPanelGeometry(c);
                     Collections.addAll(cmd, "--mode", geom[0] + "x" + geom[1]);
+                } else if (device == Device.PAD_PRO) {
+                    int[] geom = Device.padPanelGeometry(c);
+                    Collections.addAll(cmd, "--mode", geom[0] + "x" + geom[1]);
                 } else if (display != null) {
                     Collections.addAll(cmd, "--mode", display.mode());
                 } else if (device != Device.WATCH) {
@@ -172,7 +175,7 @@ final class Gpu {
                 if (listens(p, log, from, SOCKET)) {
                     Log.i(TAG, "the GPU's host is up (" + a.name() + ", " + a.probe + ")");
                     remember(c, home, a.driver);
-                    if (device == Device.PHONE || device == Device.PAD) {
+                    if (device.ios()) {
                         try {
                             File root = new File(home, "root");
                             if (device == Device.PHONE && (a.probe == Probe.SERVICES || a.probe == Probe.APPS))
@@ -322,7 +325,7 @@ final class Gpu {
             order.add(new Attempt(Driver.SYSTEM, true, true, device.mac() ? Probe.YES : Probe.APPS));
         // Keep the iPad's app-capable attempts first. Without Metal the default
         // Mercury wallpaper stays black even when the CPU draws the Home Screen.
-        if (device == Device.PAD)
+        if (device.pad())
             order.add(new Attempt(Driver.SYSTEM, true, false, Probe.SERVICES));
         return order;
     }
@@ -537,9 +540,14 @@ final class Gpu {
             Collections.addAll(o, "--system-env", "CA_DISABLE_PRECOMPILED_PIPELINES=1",
                     "--system-env", "CA_DISABLE_COMPRESSED_CG_IMAGES=1");
         }
+        Device dev = Device.current(c);
         Collections.addAll(o, "--system-env", "RB_DISABLE_GPU=1",
-                "--system-env", "CA_DISABLE_COMPUTE_BLUR=1",
                 "--system-env", "CA_DISABLE_BACKDROP_COMPUTE=1");
+        if (dev == Device.PAD_PRO) {
+            Collections.addAll(o, "--gpu-not", "cameracaptured");
+        } else if (!dev.mac()) {
+            Collections.addAll(o, "--system-env", "CA_DISABLE_COMPUTE_BLUR=1");
+        }
         // iOS draws as often as this screen refreshes, up to the rate the system allows.
         // The fastest advertised mode can be above that (a 165 Hz mode on a panel capped
         // at 120 Hz): asking for it makes SurfaceFlinger repeat and drop frames unevenly.

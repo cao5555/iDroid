@@ -27,6 +27,8 @@ var panels = map[string][3]int{
 	"Mac17,11":       {3024, 1964, 254}, // MacBook Air 13" M1
 	// iPad mini (6th generation)
 	"iPad14,1": {1488, 2266, 326}, "iPad14,2": {1488, 2266, 326},
+	// iPad Pro 13-inch (M4, J720AP): default 3:2 @2x full-screen geometry (overridden by --panel)
+	"iPad16,5": {1824, 2732, 264}, "iPad16,6": {1824, 2732, 264},
 }
 
 // writeIdentity writes or removes the identity beside the registry in dir, which is

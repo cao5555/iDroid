@@ -152,6 +152,10 @@ final class Kernel {
                 cmd.add("--phone-display");
                 cmd.add(display.spec());
             }
+        } else if (device == Device.PAD_PRO) {
+            int[] geom = Device.padPanelGeometry(c);
+            cmd.add("--panel");
+            cmd.add(geom[0] + "x" + geom[1] + "@" + geom[2]);
         } else if (device.mac()) {
             int[] geom = Device.macPanelGeometry(c);
             macPanelSpec = MacDesktop.panelSpec(geom);
@@ -633,7 +637,7 @@ final class Kernel {
     /** Default serial number for the current device (matching tools/fwprep/registry.go and macos.go). */
     static String defaultSerial(Context c) {
         Device d = Device.current(c);
-        if (d == Device.PAD) return DEFAULT_PAD_SERIAL;
+        if (d.pad()) return DEFAULT_PAD_SERIAL;
         if (d.mac()) return DEFAULT_MAC_SERIAL;
         return DEFAULT_SERIAL;
     }

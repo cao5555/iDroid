@@ -254,6 +254,10 @@
     <string name="settings_refresh_30">30 Hz（低配设备）</string>
     <string name="settings_refresh_30_detail">30 Hz：对较慢的处理器负担最小</string>
     <string name="settings_gpu_driver">GPU 驱动</string>
+    <string name="settings_pad_scale">iPadOS 屏幕缩放</string>
+    <string name="settings_pad_scale_standard">标准（1:1 真机比例）</string>
+    <string name="settings_pad_scale_native">超清原生（更多空间）</string>
+    <string name="settings_pad_scale_large">放大（舒适阅读）</string>
     <string name="settings_gpu_driver_auto">自动</string>
     <string name="settings_gpu_driver_turnip">Turnip</string>
     <string name="settings_gpu_driver_system">系统驱动</string>

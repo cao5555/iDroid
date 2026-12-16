@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 
 	"github.com/blacktop/go-plist"
 )
@@ -15,7 +16,7 @@ import (
 // Bump whenever launchdDisabledLabels, launchdDisabledAppExtensions, or
 // launchdCoreKeepLabels changes so existing roots automatically re-prune from
 // launchd.plist.orig on the next `fwprep data`.
-const launchdPruneVersion = "p1-2-v20\n"
+const launchdPruneVersion = "p1-2-v23\n"
 
 // Daemons disabled in /private/var/db/com.apple.xpc.launchd/disabled.plist and removed
 // from /System/Library/xpc/launchd.plist. Covers hardware drivers absent on Android,
@@ -91,6 +92,17 @@ var launchdDisabledLabels = []string{
 	// OTA / crash reporters / daemons that immediately brk on unsupported host features.
 	"com.apple.OTACrashCopier",
 	"com.apple.mobile.softwareupdated",
+	"com.apple.softwareupdateservicesd",
+	"com.apple.studentd",
+	"com.apple.airplayd",
+	"com.apple.intelligentroutingd",
+	"com.apple.SetStoreUpdateService",
+	"com.apple.atc",
+	"com.apple.PowerUIAgent",
+	"com.apple.PerfPowerTelemetryClientRegistrationService",
+	"com.apple.PerfPowerTelemetryReaderService",
+	"com.apple.itunescloudd",
+	"com.apple.devicesharingd",
 	"com.apple.DumpBasebandCrash",
 	"com.apple.terminusd",
 
@@ -346,7 +358,42 @@ var launchdReenabledLabels = append([]string{
 // Home Screen has no wallpaper (and a folder's backdrop, drawn from it, is blank). Keeping them
 // costs some boot time where PosterBoard starts them. The auto-removable proxy apps stay aside
 // (data.go).
-var launchdDisabledAppExtensions = []string{}
+var launchdDisabledAppExtensions = []string{
+	"/System/Library/ExtensionKit/Extensions/CollectionsPoster.appex",
+	"/System/Library/ExtensionKit/Extensions/AmbientPhotoFramePosterProvider.appex",
+	"/System/Library/ExtensionKit/Extensions/AvatarPosterExtension.appex",
+	"/System/Library/ExtensionKit/Extensions/CalendarPosterExtension.appex",
+	"/System/Library/ExtensionKit/Extensions/ClockPosterExtension.appex",
+	"/System/Library/ExtensionKit/Extensions/DynamicBackgroundPosterExtension.appex",
+	"/System/Library/ExtensionKit/Extensions/GradientBackgroundPosterExtension.appex",
+	"/System/Library/ExtensionKit/Extensions/PhotosClockPoster.appex",
+	"/System/Library/ExtensionKit/Extensions/PhotosMemoriesPoster.appex",
+	"/System/Library/ExtensionKit/Extensions/PhotosPosterProvider.appex",
+	"/Applications/ImagePlaygroundPosterApp.app/Extensions/ImagePlaygroundPosterExtension.appex",
+	"/Applications/Batteries.app/PlugIns/BatteriesAvocadoWidgetExtension.appex",
+	"/System/Library/ExtensionKit/Extensions/HomeWidgetIntentsExtension.appex",
+}
+
+// isNoisyExtension identifies background Siri Settings AppIntents, telemetry/Lighthouse/PFL
+// workers, and diagnostic extensions in iPadOS/iOS 27.3 that wake in bursts after boot and
+// push 8 GB devices into heavy swap/jetsam thrashing.
+func isNoisyExtension(key string) bool {
+	if !strings.HasPrefix(key, "/System/Library/ExtensionKit/Extensions/") {
+		return false
+	}
+	base := key[len("/System/Library/ExtensionKit/Extensions/"):]
+	for _, sub := range []string{
+		"SettingsAppIntents", "SettingsIntents", "SettingsIntent",
+		"DiagnosticExtension", "Diagnostics.appex",
+		"Lighthouse", "SELFIngestor", "EngagementExtension",
+		"AnalyticsWorker", "MetricsExtension", "ClassKitAppIntents",
+	} {
+		if strings.Contains(base, sub) {
+			return true
+		}
+	}
+	return strings.HasPrefix(base, "PFL")
+}
 
 // Daemons that keep their eager RunAtLoad through the prune. A client that asks for a Mach
 // service launchd only starts on demand gets an answer only if launchd can start it then;
@@ -574,6 +621,13 @@ func pruneLaunchdDocFor(doc map[string]any, watch bool) {
 	if appex, ok := doc["AppExtensions"].(map[string]any); ok {
 		for _, key := range launchdDisabledAppExtensions {
 			delete(appex, key)
+		}
+		if !watch {
+			for key := range appex {
+				if isNoisyExtension(key) {
+					delete(appex, key)
+				}
+			}
 		}
 	}
 }

@@ -265,10 +265,23 @@ var padFills = map[string][]byte{
 	"board-id":                u32(0x04),
 }
 
+// iPad Pro 13-inch (M4, Wi-Fi, J720AP): board-id 0x0C, A2925.
+var padProFills = map[string][]byte{
+	"serial-number":           []byte("F2LXJ7200M4P\x00"),
+	"mlb-serial-number":       []byte("C07J72000000000AB\x00"),
+	"region-info":             []byte("LL/A\x00"),
+	"model-number":            []byte("MVX23\x00"),
+	"regulatory-model-number": []byte("A2925\x00"),
+	"board-id":                u32(0x0C),
+}
+
 func padAdded() map[string][]kv {
 	chosen := append([]kv{}, phoneAdded["chosen"]...)
 	return map[string][]kv{"chosen": append(chosen, kv{"display-scale", vData(u32(2))})}
 }
+
+// The iPad Pro (M4) tree's hardware capabilities we handle specially.
+var padProTree bool
 
 var deviceFills map[string][]byte
 var deviceAdded map[string][]kv
@@ -293,6 +306,11 @@ func (i *ids) take() uint64 { i.next++; return i.next - 1 }
 func dtToNodes(n *dtNode, id *ids) *regNode {
 	var props vDict
 	for _, p := range n.props {
+		if p.name == "sil-enabled" || p.name == "has-exclaves" || p.name == "exclaves-enabled" ||
+			p.name == "oled-display" || p.name == "EDRPotentialHeadroom" ||
+			p.name == "EDRReferenceHeadroom" || p.name == "edr-max-nits" {
+			continue
+		}
 		if p.placeholder {
 			if f, ok := deviceFills[p.name]; ok {
 				props.set(p.name, vData(f))
@@ -377,13 +395,19 @@ func cameraServices(id *ids) []*regNode {
 func buildRegistry(dt *dtNode, camera bool) *regNode {
 	id := &ids{0x100000100}
 	deviceFills, deviceAdded = nil, phoneAdded
+	padProTree = false
 	m, _ := dt.prop("model")
 	watch := strings.HasPrefix(cstr(m), "Watch")
 	if watch {
 		deviceFills, deviceAdded = watchFills, watchAdded
 	}
 	if strings.HasPrefix(cstr(m), "iPad") {
-		deviceFills, deviceAdded = padFills, padAdded()
+		if cstr(m) == "iPad16,5" || cstr(m) == "iPad16,6" {
+			deviceFills, deviceAdded = padProFills, padAdded()
+			padProTree = true
+		} else {
+			deviceFills, deviceAdded = padFills, padAdded()
+		}
 	}
 	tree := dtToNodes(dt, id)
 	// Only services the kernel implements (or that are harmless when present) are published:
@@ -465,10 +489,14 @@ func buildRegistry(dt *dtNode, camera bool) *regNode {
 	// and volume buttons, keys of the consumer page.
 	services = append(services, hidService(id, "touchscreen", "Touchscreen", 0x0D, 0x04, vDict{{"DisplayIntegrated", vBool(true)}}))
 	services = append(services, hidService(id, "buttons", "Buttons", 0x0C, 0x01, nil))
-	// The motion sensors: the phone's (a watch's are not fed by anything yet).
+	// The motion sensors: the phone's (a watch's and M4 iPad's are not fed by MotionLink;
+	// advertising unfed motion sensors on iPadOS 27.3 makes SpringBoard continuously drift
+	// the Home Screen icon layer via parallax).
 	if !watch {
 		services = append(services, stylusService(id))
-		services = append(services, motionServices(id)...)
+		if !padProTree {
+			services = append(services, motionServices(id)...)
+		}
 		services = append(services, ringerService(id))
 	}
 
@@ -792,7 +820,7 @@ const watchRegistryVersion = "3.2\n"
 const macRegistryVersion = "mac-5\n"
 
 // And of an iPad's tree.
-const padRegistryVersion = "2\n"
+const padRegistryVersion = "6\n"
 
 // stampFor is the version a registry made from this tree is stamped with.
 func stampFor(dt *dtNode) string {

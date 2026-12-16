@@ -305,7 +305,7 @@ public final class SettingsActivity extends Activity {
         if (current.ios()) {
             row(g, getString(R.string.ipa_pick), getString(R.string.ipa_pick_detail, current.system),
                     v -> InstallActivity.pick(this));
-            row(g, getString(R.string.share_install), getString(current == Device.PAD ? R.string.share_detail_pad : R.string.share_detail),
+            row(g, getString(R.string.share_install), getString(current.pad() ? R.string.share_detail_pad : R.string.share_detail),
                     v -> Installer.manageHelper(this, current));
             row(g, getString(R.string.folder_title), getString(R.string.folder_detail),
                     v -> AndroidFolder.choose(this, current));
@@ -403,6 +403,15 @@ public final class SettingsActivity extends Activity {
                     (button, checked) -> prefs.edit().putBoolean(MacControls.PREF_TOP_HANDLE, checked).apply());
             ui.footer(input, getString(R.string.settings_mac_touch_external));
         }
+        if (Device.current(this) == Device.PAD_PRO) {
+            Device.PadScale scale = Device.PadScale.current(this);
+            int[] geom = Device.padPanelGeometry(this, scale);
+            LinearLayout padDisp = group(null);
+            row(padDisp, getString(R.string.settings_pad_scale),
+                    getString(scale.label) + " (" + geom[1] + "×" + geom[0] + ")",
+                    v -> choosePadScale(scale));
+            ui.footer(padDisp, Device.current(this).words(getString(R.string.display_next_boot)));
+        }
         Gpu.RefreshMode refresh = Gpu.RefreshMode.current(this);
         LinearLayout rate = group(null);
         ui.row(rate, getString(R.string.settings_refresh), getString(refresh.detail),
@@ -466,6 +475,19 @@ public final class SettingsActivity extends Activity {
         g = group(null);
         row(g, getString(R.string.settings_shutdown_all), getString(R.string.settings_shutdown_all_detail),
                 v -> confirmShutdownAll());
+    }
+
+    private void choosePadScale(Device.PadScale current) {
+        Device.PadScale[] modes = Device.PadScale.values();
+        String[] labels = new String[modes.length];
+        for (int i = 0; i < modes.length; i++) {
+            int[] geom = Device.padPanelGeometry(this, modes[i]);
+            labels[i] = getString(modes[i].label) + " (" + geom[1] + "×" + geom[0] + " @2x)";
+        }
+        ui.choose(getString(R.string.settings_pad_scale), labels, current.ordinal(), which -> {
+            modes[which].save(this);
+            render();
+        });
     }
 
     private void chooseRefreshMode(Gpu.RefreshMode current) {

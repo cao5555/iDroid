@@ -466,7 +466,7 @@ public final class SetupActivity extends Activity {
             return;
         }
         int appsMsg = Device.current(this) == Device.WATCH ? R.string.gpu_apps : R.string.gpu_apps_device;
-        int servicesMsg = Device.current(this) == Device.PAD ? R.string.gpu_pad_services : R.string.gpu_services;
+        int servicesMsg = Device.current(this).pad() ? R.string.gpu_pad_services : R.string.gpu_services;
         int what = gpu == Gpu.Probe.YES ? R.string.gpu_ok
                 : gpu == Gpu.Probe.EXPERIMENTAL ? R.string.gpu_experimental
                 : gpu == Gpu.Probe.APPS ? appsMsg

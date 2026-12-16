@@ -64,6 +64,8 @@ var firmwares = map[string]firmwareSet{
 	macProDevice: {27100231181, "141-95570-035.dmg.aea", 11274289152, "141-95579-035.dmg.aea", 2483027968, "141-95424-038.dmg", 54525952, "DeviceTree.k114cap.im4p", 106629},
 	// iPad mini (6th generation), Wi-Fi: iPadOS 27.2.1 (24B156), laid out as the phone's.
 	"iPad14,1": {11076975641, "141-10472-224.dmg.aea", 8053063680, "141-09336-234.dmg.aea", 2415919104, "", 0, "DeviceTree.j310ap.im4p", 40079},
+	// iPad Pro 13-inch (M4, Wi-Fi, J720AP): iPadOS 27.3 (24C69).
+	"iPad16,5": {12859910244, "141-80835-100.dmg.aea", 8858370048, "141-81549-109.dmg.aea", 2483027968, "", 0, "DeviceTree.j720ap.im4p", 60048},
 }
 
 // members are what install reads of the firmware's IPSW, the device tree first; the
